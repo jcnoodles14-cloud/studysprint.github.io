@@ -65,3 +65,12 @@ The app does not send task content to a server. Google Fonts is referenced in `s
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+
+## New features in the complete upgrade
+
+- Revision timetable: add and remove subject sessions by weekday and time.
+- Focus timer: 15, 25 and 45 minute sessions, pause and reset.
+- Study streak: counts days with a completed task or finished focus session.
+- Weekly progress: shows tasks added and completed during the current week.
+- All new data stays in this browser using local storage; no account or cloud sync is used.

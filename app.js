@@ -3,6 +3,8 @@
   const TASK_KEY = "studysprint.tasks.v2";
   const GOAL_KEY = "studysprint.goal.v2";
   const THEME_KEY = "studysprint.theme.v1";
+  const SESSION_KEY = "studysprint.sessions.v1";
+  const ACTIVITY_KEY = "studysprint.activity.v1";
   const $ = id => document.getElementById(id);
   const todayISO = () => {
     const d = new Date();
@@ -82,7 +84,7 @@
     shown.forEach(task=>{
       const row=document.createElement("article"); row.className=`task-item${task.done?" completed":""}`;
       const check=document.createElement("input"); check.type="checkbox"; check.className="task-check"; check.checked=task.done; check.setAttribute("aria-label",`Complete ${task.title}`);
-      check.addEventListener("change",()=>{task.done=check.checked;save();render();});
+      check.addEventListener("change",()=>{task.done=check.checked;if(task.done){task.completedAt=Date.now();markStudyDay();}else{delete task.completedAt;}save();render();});
       const details=document.createElement("div"); details.className="task-details";
       const title=document.createElement("div"); title.className="task-name"; title.textContent=task.title;
       const meta=document.createElement("div"); meta.className="task-meta";
@@ -161,6 +163,97 @@
   let theme="light";try{theme=localStorage.getItem(THEME_KEY)||"light";}catch(_){}
   setTheme(theme);
   $("themeButton").addEventListener("click",()=>{theme=document.body.classList.contains("dark")?"light":"dark";setTheme(theme);try{localStorage.setItem(THEME_KEY,theme);}catch(_){}});
+
+  // Additional StudySprint features: timetable, focus timer, streak and weekly report.
+  const dayNames=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const isoDay=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;};
+  const weekStart=()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d;};
+  function readJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback;}catch(_){return fallback;}}
+  let sessions=readJSON(SESSION_KEY,[]);
+  if(!Array.isArray(sessions))sessions=[];
+  let activity=readJSON(ACTIVITY_KEY,[]);
+  if(!Array.isArray(activity))activity=[];
+  function markStudyDay(){
+    const today=todayISO();
+    if(!activity.includes(today)){activity.push(today);activity=activity.slice(-400);localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activity));}
+  }
+  function renderSessions(){
+    const box=$("sessionList");if(!box)return;box.replaceChildren();
+    sessions.sort((a,b)=>dayNames.indexOf(a.day)-dayNames.indexOf(b.day)||a.time.localeCompare(b.time));
+    if(!sessions.length){const p=document.createElement("p");p.className="session-empty";p.textContent="No revision sessions yet. Add one above to build your week.";box.append(p);return;}
+    sessions.forEach(s=>{
+      const row=document.createElement("div");row.className="session-row";
+      const marker=document.createElement("span");marker.className="session-marker";
+      const info=document.createElement("div");info.className="session-info";
+      const name=document.createElement("strong");name.textContent=s.subject;
+      const meta=document.createElement("span");meta.textContent=`${s.day} · ${s.time} · ${s.length} min`;
+      info.append(name,meta);
+      const del=document.createElement("button");del.type="button";del.className="delete-task";del.textContent="✕";del.setAttribute("aria-label",`Remove ${s.subject} session`);
+      del.addEventListener("click",()=>{sessions=sessions.filter(x=>x.id!==s.id);localStorage.setItem(SESSION_KEY,JSON.stringify(sessions));renderSessions();showToast("Revision session removed.");});
+      row.append(marker,info,del);box.append(row);
+    });
+  }
+  $("sessionForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    sessions.push({id:makeId(),subject:$("sessionSubject").value,day:$("sessionDay").value,time:$("sessionTime").value,length:Number($("sessionLength").value)});
+    localStorage.setItem(SESSION_KEY,JSON.stringify(sessions));renderSessions();showToast("Revision session added.");
+  });
+  let timerSeconds=25*60,timerRemaining=timerSeconds,timerHandle=null,timerRunning=false;
+  function paintTimer(){
+    const mm=String(Math.floor(timerRemaining/60)).padStart(2,"0"),ss=String(timerRemaining%60).padStart(2,"0");
+    $("timerDisplay").textContent=`${mm}:${ss}`;
+    $("timerStart").textContent=timerRunning?"Pause":"Start focus";
+    $("timerStatus").textContent=timerRunning?"Focus time — you've got this.":timerRemaining===0?"Session complete — take a break.":"Ready when you are";
+  }
+  function stopTimer(){if(timerHandle){clearInterval(timerHandle);timerHandle=null;}timerRunning=false;}
+  function chooseTimer(mins){stopTimer();timerSeconds=mins*60;timerRemaining=timerSeconds;document.querySelectorAll(".timer-preset").forEach(b=>b.classList.toggle("active",Number(b.dataset.minutes)===mins));paintTimer();}
+  document.querySelectorAll(".timer-preset").forEach(b=>b.addEventListener("click",()=>chooseTimer(Number(b.dataset.minutes))));
+  $("timerStart").addEventListener("click",()=>{
+    if(timerRunning){stopTimer();paintTimer();return;}
+    if(timerRemaining<=0)timerRemaining=timerSeconds;
+    timerRunning=true;paintTimer();
+    timerHandle=setInterval(()=>{
+      timerRemaining=Math.max(0,timerRemaining-1);paintTimer();
+      if(timerRemaining===0){stopTimer();markStudyDay();showToast("Focus session complete. Well done!");}
+    },1000);
+  });
+  $("timerReset").addEventListener("click",()=>{stopTimer();timerRemaining=timerSeconds;paintTimer();});
+  function renderStreak(){
+    const days=new Set(activity),today=todayISO();
+    let cursor=new Date(`${today}T12:00:00`);
+    if(!days.has(today))cursor.setDate(cursor.getDate()-1);
+    let count=0;
+    while(days.has(isoDay(cursor))&&count<400){count++;cursor.setDate(cursor.getDate()-1);}
+    $("streakCount").textContent=count;
+    $("streakMessage").textContent=count?`${count} day${count===1?"":"s"} of showing up. Keep it steady!`:"Complete a task or focus session today to start your streak.";
+    const start=weekStart(),box=$("streakWeek");box.replaceChildren();
+    for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const iso=isoDay(d);const cell=document.createElement("div");cell.className=`streak-day${days.has(iso)?" active":""}`;const label=document.createElement("span");label.textContent=d.toLocaleDateString(undefined,{weekday:"narrow"});const dot=document.createElement("i");cell.append(label,dot);box.append(cell);}
+  }
+  function renderReport(){
+    const start=weekStart(),end=new Date(start);end.setDate(start.getDate()+7);
+    const completed=tasks.filter(t=>t.done&&t.completedAt&&t.completedAt>=start.getTime()&&t.completedAt<end.getTime()).length;
+    const added=tasks.filter(t=>t.createdAt>=start.getTime()&&t.createdAt<end.getTime()).length;
+    $("weekCompleted").textContent=completed;$("weekAdded").textContent=added;
+    const box=$("weeklyBars");box.replaceChildren();
+    for(let i=0;i<7;i++){
+      const d=new Date(start);d.setDate(start.getDate()+i);const iso=isoDay(d);
+      const n=tasks.filter(t=>t.done&&t.completedAt&&isoDay(t.completedAt)===iso).length;
+      const col=document.createElement("div");col.className="bar-column";
+      const value=document.createElement("span");value.textContent=n;
+      const track=document.createElement("div");track.className="bar-track";
+      const bar=document.createElement("i");bar.style.height=`${Math.max(5,Math.min(100,n*22))}%`;track.append(bar);
+      const label=document.createElement("small");label.textContent=d.toLocaleDateString(undefined,{weekday:"short"});
+      col.append(value,track,label);box.append(col);
+    }
+  }
+  const originalSave=save;
+  save=function(){originalSave();renderReport();renderStreak();};
+  // Record completion timestamps for weekly reporting and maintain compatibility with older task data.
+  tasks.forEach(t=>{if(t.done&&!t.completedAt)t.completedAt=Number(t.createdAt)||Date.now();});
+  const originalRender=render;
+  render=function(){originalRender();renderSessions();renderStreak();renderReport();};
+  renderSessions();renderStreak();renderReport();paintTimer();
+
   render();
   if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 })();

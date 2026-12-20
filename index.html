@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#172b4d">
+  <meta name="theme-color" content="#101c35">
   <meta name="description" content="StudySprint helps students organise homework, plan revision and track progress.">
   <title>StudySprint — Study smarter, one step at a time</title>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -15,11 +15,11 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="StudySprint home">
-        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-mark" aria-hidden="true">S</span>
         <span><strong>StudySprint</strong><small>Your study space</small></span>
       </a>
       <div class="top-actions">
-        <span class="free-pill">FREE PLAN</span>
+        <span class="free-pill">YOUR STUDY SPACE</span>
         <button class="icon-button" id="themeButton" aria-label="Switch colour theme" title="Switch theme">☾</button>
       </div>
     </header>
@@ -27,10 +27,10 @@
     <main>
       <section class="welcome hero">
         <div class="hero-copy">
-          <p class="eyebrow">A LITTLE PROGRESS ADDS UP</p>
-          <h1>Make room for<br><span>your next win.</span></h1>
-          <p class="hero-subtitle">Keep homework organised, plan revision and make steady progress without the stress.</p>
-          <a class="hero-link" href="#tasks">Plan your study day <span aria-hidden="true">→</span></a>
+          <p class="eyebrow">WELCOME TO YOUR STUDY SPACE</p>
+          <h1>Your goals.<br><span>Your progress.</span></h1>
+          <p class="hero-subtitle">A calmer place to organise homework, plan revision and celebrate every bit of progress.</p>
+          <a class="hero-link" href="#tasks">Open your planner <span aria-hidden="true">→</span></a>
         </div>
         <div class="hero-progress" aria-label="Task completion progress">
           <div class="progress-heading"><span>YOUR PROGRESS</span><span class="sparkle">✧</span></div>
@@ -104,6 +104,76 @@
         </aside>
       </div>
 
+
+      <div class="feature-grid">
+        <section class="panel timetable-panel" id="timetable">
+          <div class="section-heading">
+            <div><p class="eyebrow dark-eyebrow">PLAN YOUR WEEK</p><h2>Revision timetable</h2><p class="section-subtitle">Build a balanced plan for your subjects.</p></div>
+            <span class="feature-symbol">▦</span>
+          </div>
+          <form id="sessionForm" class="session-form">
+            <label class="sr-only" for="sessionSubject">Subject</label>
+            <select id="sessionSubject" class="field">
+              <option>Maths</option><option>English</option><option>Science</option><option>History</option><option>Geography</option><option>Languages</option><option>Computing</option><option>Other</option>
+            </select>
+            <label class="sr-only" for="sessionDay">Day</label>
+            <select id="sessionDay" class="field">
+              <option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option>
+            </select>
+            <label class="sr-only" for="sessionTime">Time</label>
+            <input id="sessionTime" class="field" type="time" value="16:00" aria-label="Study time">
+            <label class="sr-only" for="sessionLength">Duration</label>
+            <select id="sessionLength" class="field"><option value="20">20 minutes</option><option value="25" selected>25 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select>
+            <button class="primary-button" type="submit">＋ Add session</button>
+          </form>
+          <div id="sessionList" class="session-list" aria-live="polite"></div>
+        </section>
+
+        <section class="panel focus-panel" id="focus">
+          <div class="section-heading">
+            <div><p class="eyebrow dark-eyebrow">FOCUS TIME</p><h2>Study timer</h2><p class="section-subtitle">Choose a focus session and take breaks when you need them.</p></div>
+            <span class="feature-symbol">◷</span>
+          </div>
+          <div class="timer-presets" role="group" aria-label="Timer length">
+            <button type="button" class="timer-preset active" data-minutes="25">25 min</button>
+            <button type="button" class="timer-preset" data-minutes="15">15 min</button>
+            <button type="button" class="timer-preset" data-minutes="45">45 min</button>
+          </div>
+          <div class="timer-face">
+            <div class="timer-ring"><span id="timerDisplay">25:00</span></div>
+            <p id="timerStatus">Ready when you are</p>
+          </div>
+          <div class="timer-actions">
+            <button type="button" class="primary-button" id="timerStart">Start focus</button>
+            <button type="button" class="secondary-button" id="timerReset">Reset</button>
+          </div>
+          <p class="timer-note">A short break between sessions can help you recharge.</p>
+        </section>
+
+        <section class="panel streak-panel">
+          <div class="section-heading">
+            <div><p class="eyebrow dark-eyebrow">BUILD A ROUTINE</p><h2>Study streak</h2><p class="section-subtitle">Celebrate consistency, not perfection.</p></div>
+            <span class="feature-symbol">✦</span>
+          </div>
+          <div class="streak-number"><span id="streakCount">0</span><small>day streak</small></div>
+          <p id="streakMessage" class="streak-message">Complete a task today to start your streak.</p>
+          <div class="streak-week" id="streakWeek"></div>
+        </section>
+
+        <section class="panel report-panel">
+          <div class="section-heading">
+            <div><p class="eyebrow dark-eyebrow">LOOK BACK</p><h2>Weekly progress</h2><p class="section-subtitle">A quick snapshot of tasks completed this week.</p></div>
+            <span class="feature-symbol">↗</span>
+          </div>
+          <div class="report-stats">
+            <div><strong id="weekCompleted">0</strong><span>Completed this week</span></div>
+            <div><strong id="weekAdded">0</strong><span>Tasks added this week</span></div>
+          </div>
+          <div id="weeklyBars" class="weekly-bars" aria-label="Tasks completed each day this week"></div>
+          <p class="report-footnote">Progress is saved in this browser on this device.</p>
+        </section>
+      </div>
+
       <section class="panel tools-panel">
         <div class="section-heading"><div><p class="eyebrow dark-eyebrow">YOUR DATA, YOUR CHOICE</p><h2>Backup & settings</h2><p class="section-subtitle">Keep a copy of your tasks or move them to another device.</p></div></div>
         <div class="tools-row">
@@ -118,7 +188,7 @@
       </section>
 
       <section class="upgrade-banner">
-        <div><p class="eyebrow">SOMETHING TO LOOK FORWARD TO</p><h2>More focus. Less fuss.</h2><p>Future ideas: revision timetable, custom themes and weekly progress reports.</p></div>
+        <div><p class="eyebrow">SOMETHING TO LOOK FORWARD TO</p><h2>Small steps make progress.</h2><p>Keep showing up, one task at a time. Your next study win starts here.</p></div>
         <span class="upgrade-sparkle" aria-hidden="true">✦</span>
         <span class="coming-soon">FUTURE IDEAS · NOT FOR SALE</span>
       </section>
