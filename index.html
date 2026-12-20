@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b4d">
+  <meta name="description" content="StudySprint helps students organise homework, plan revision and track progress.">
+  <title>StudySprint — Study smarter, one step at a time</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="StudySprint home">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span><strong>StudySprint</strong><small>Your study space</small></span>
+      </a>
+      <div class="top-actions">
+        <span class="free-pill">FREE PLAN</span>
+        <button class="icon-button" id="themeButton" aria-label="Switch colour theme" title="Switch theme">☾</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="welcome hero">
+        <div class="hero-copy">
+          <p class="eyebrow">A LITTLE PROGRESS ADDS UP</p>
+          <h1>Make room for<br><span>your next win.</span></h1>
+          <p class="hero-subtitle">Keep homework organised, plan revision and make steady progress without the stress.</p>
+          <a class="hero-link" href="#tasks">Plan your study day <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-progress" aria-label="Task completion progress">
+          <div class="progress-heading"><span>YOUR PROGRESS</span><span class="sparkle">✧</span></div>
+          <div class="progress-number" id="heroPercent">0%</div>
+          <div class="progress-track"><div class="progress-fill" id="heroProgressFill"></div></div>
+          <p id="heroProgressText">0 of 0 tasks completed</p>
+          <div class="hero-foot"><span>Keep going</span><span>Every task counts</span></div>
+        </div>
+        <div class="hero-orb" aria-hidden="true"></div>
+      </section>
+
+      <section class="quick-stats" aria-label="Study overview">
+        <article class="stat-card"><span class="stat-icon blue">▤</span><div><p>All tasks</p><strong id="statTotal">0</strong></div></article>
+        <article class="stat-card"><span class="stat-icon green">✓</span><div><p>Completed</p><strong id="statDone">0</strong></div></article>
+        <article class="stat-card"><span class="stat-icon amber">◷</span><div><p>Due soon</p><strong id="statSoon">0</strong></div></article>
+        <article class="stat-card"><span class="stat-icon purple">◎</span><div><p>Completion</p><strong id="statRate">0%</strong></div></article>
+      </section>
+
+      <div class="content-grid">
+        <section class="panel task-panel" id="tasks">
+          <div class="section-heading">
+            <div><p class="eyebrow dark-eyebrow">STAY ON TRACK</p><h2>Your tasks</h2><p class="section-subtitle">One clear next step makes a big difference.</p></div>
+            <span class="count-chip" id="taskCount">0 tasks</span>
+          </div>
+
+          <form id="taskForm" class="task-form">
+            <label class="sr-only" for="taskTitle">Task name</label>
+            <input id="taskTitle" class="field task-title" maxlength="100" placeholder="What do you need to work on?" required>
+            <label class="sr-only" for="taskSubject">Subject</label>
+            <select id="taskSubject" class="field">
+              <option>General</option><option>Maths</option><option>Science</option><option>English</option><option>History</option><option>Geography</option><option>Languages</option><option>Computing</option><option>Other</option>
+            </select>
+            <label class="sr-only" for="taskDue">Due date</label>
+            <input id="taskDue" class="field date-field" type="date" aria-label="Due date">
+            <label class="sr-only" for="taskPriority">Priority</label>
+            <select id="taskPriority" class="field">
+              <option value="normal">Normal priority</option><option value="high">High priority</option><option value="low">Low priority</option>
+            </select>
+            <button class="primary-button add-button" type="submit">＋ Add task</button>
+          </form>
+
+          <div class="task-toolbar">
+            <div class="filter-tabs" role="group" aria-label="Filter tasks">
+              <button class="filter-tab active" data-filter="all">All</button>
+              <button class="filter-tab" data-filter="open">To do</button>
+              <button class="filter-tab" data-filter="done">Completed</button>
+            </div>
+            <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="taskSearch" type="search" placeholder="Find a task…" aria-label="Search tasks"></label>
+          </div>
+          <div id="taskList" class="task-list" aria-live="polite"></div>
+        </section>
+
+        <aside class="sidebar">
+          <section class="panel planner-panel">
+            <div class="section-heading compact"><div><p class="eyebrow dark-eyebrow">MAKE A PLAN</p><h2>Weekly planner</h2></div><span class="planner-icon">▦</span></div>
+            <p class="section-subtitle">Choose a day to see its tasks.</p>
+            <div class="week-strip" id="weekStrip" aria-label="Choose a day"></div>
+            <div class="day-heading"><strong id="selectedDayLabel">Today's plan</strong><span id="dayTaskCount">0 tasks</span></div>
+            <div id="dayTasks" class="day-tasks"></div>
+          </section>
+
+          <section class="panel goal-panel">
+            <div class="section-heading compact"><div><p class="eyebrow dark-eyebrow">SMALL STEPS</p><h2>Daily goal</h2></div><span class="goal-icon">✧</span></div>
+            <p class="section-subtitle">Set a goal that feels achievable.</p>
+            <div class="goal-control"><label for="dailyGoal">Tasks to complete</label><select id="dailyGoal" class="field"><option value="2">2 tasks</option><option value="3">3 tasks</option><option value="4">4 tasks</option><option value="5">5 tasks</option><option value="8">8 tasks</option></select></div>
+            <div class="goal-progress-line"><div id="goalFill"></div></div>
+            <p class="goal-caption" id="goalCaption">0 of 3 tasks completed today</p>
+          </section>
+
+          <section class="tip-card"><span class="tip-bulb">✦</span><div><strong>A study tip</strong><p>Try 25 minutes of focused work, then take a short break. Adjust the timing to what works for you.</p></div></section>
+        </aside>
+      </div>
+
+      <section class="panel tools-panel">
+        <div class="section-heading"><div><p class="eyebrow dark-eyebrow">YOUR DATA, YOUR CHOICE</p><h2>Backup & settings</h2><p class="section-subtitle">Keep a copy of your tasks or move them to another device.</p></div></div>
+        <div class="tools-row">
+          <div class="tool-copy"><strong>Export your tasks</strong><p>Download a backup file you can keep somewhere safe.</p></div>
+          <button class="secondary-button" id="exportButton">↓ Export backup</button>
+          <div class="tool-copy"><strong>Import a backup</strong><p>Restore tasks from a StudySprint JSON backup.</p></div>
+          <label class="secondary-button file-button">↑ Import backup<input id="importInput" type="file" accept="application/json,.json" hidden></label>
+          <div class="tool-copy"><strong>Clear your tasks</strong><p>Remove all tasks saved in this browser.</p></div>
+          <button class="danger-button" id="clearButton">Clear all tasks</button>
+        </div>
+        <p class="privacy-note">🔒 Your task data is stored locally in this browser. This version has no account system or cloud sync.</p>
+      </section>
+
+      <section class="upgrade-banner">
+        <div><p class="eyebrow">SOMETHING TO LOOK FORWARD TO</p><h2>More focus. Less fuss.</h2><p>Future ideas: revision timetable, custom themes and weekly progress reports.</p></div>
+        <span class="upgrade-sparkle" aria-hidden="true">✦</span>
+        <span class="coming-soon">FUTURE IDEAS · NOT FOR SALE</span>
+      </section>
+    </main>
+    <footer><strong>StudySprint</strong><span>Made for learning, one step at a time.</span><span>Free to use · No account needed</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js" defer></script>
+</body>
+</html>

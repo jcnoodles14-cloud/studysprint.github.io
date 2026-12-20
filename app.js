@@ -1,0 +1,166 @@
+(() => {
+  "use strict";
+  const TASK_KEY = "studysprint.tasks.v2";
+  const GOAL_KEY = "studysprint.goal.v2";
+  const THEME_KEY = "studysprint.theme.v1";
+  const $ = id => document.getElementById(id);
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  };
+  const makeId = () => (crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  let tasks = loadTasks();
+  let filter = "all";
+  let selectedDate = todayISO();
+  let toastTimer;
+
+  function loadTasks() {
+    try {
+      const raw = localStorage.getItem(TASK_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter(t => t && typeof t.title === "string").map(t => ({
+          id: String(t.id || makeId()), title: t.title.slice(0,100),
+          subject: String(t.subject || "General"), due: /^\d{4}-\d{2}-\d{2}$/.test(t.due || "") ? t.due : "",
+          priority: ["low","normal","high"].includes(t.priority) ? t.priority : "normal",
+          done: Boolean(t.done), createdAt: Number(t.createdAt) || Date.now()
+        }));
+      }
+    } catch (_) {}
+    return [
+      {id:makeId(),title:"Finish maths homework",subject:"Maths",due:"",priority:"normal",done:false,createdAt:Date.now()},
+      {id:makeId(),title:"Revise biology notes",subject:"Science",due:"",priority:"high",done:false,createdAt:Date.now()},
+      {id:makeId(),title:"Read English chapter",subject:"English",due:"",priority:"low",done:true,createdAt:Date.now()}
+    ];
+  }
+  function save() {
+    try { localStorage.setItem(TASK_KEY, JSON.stringify(tasks)); }
+    catch (_) { showToast("Could not save. Your browser storage may be full."); }
+  }
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function prettyDate(iso) {
+    if (!iso) return "";
+    const d = new Date(`${iso}T12:00:00`);
+    return d.toLocaleDateString(undefined,{day:"numeric",month:"short"});
+  }
+  function showToast(message) {
+    const el = $("toast"); el.textContent = message; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove("show"),2300);
+  }
+  function render() {
+    const completed = tasks.filter(t=>t.done).length;
+    const total = tasks.length;
+    const pct = total ? Math.round(completed/total*100) : 0;
+    $("heroPercent").textContent = `${pct}%`;
+    $("heroProgressFill").style.width = `${pct}%`;
+    $("heroProgressText").textContent = `${completed} of ${total} tasks completed`;
+    $("statTotal").textContent = total;
+    $("statDone").textContent = completed;
+    $("statSoon").textContent = tasks.filter(t=>!t.done && t.due && t.due <= addDays(todayISO(),3)).length;
+    $("statRate").textContent = `${pct}%`;
+    $("taskCount").textContent = `${total} ${total===1?"task":"tasks"}`;
+    renderTasks(); renderWeek(); renderGoal();
+  }
+  function addDays(iso,n) {
+    const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate()+n);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  }
+  function renderTasks() {
+    const query = $("taskSearch").value.trim().toLowerCase();
+    const shown = tasks.filter(t => (filter==="all" || (filter==="done" ? t.done : !t.done)) &&
+      (`${t.title} ${t.subject}`.toLowerCase().includes(query)));
+    const list = $("taskList"); list.replaceChildren();
+    if (!shown.length) {
+      const empty = document.createElement("div"); empty.className="empty-state";
+      const strong = document.createElement("strong"); strong.textContent = tasks.length ? "No matching tasks" : "Your study list is clear";
+      empty.append("✧",strong,document.createTextNode(tasks.length ? "Try another filter or search." : "Add your first task above to get started."));
+      list.append(empty); return;
+    }
+    shown.sort((a,b)=>Number(a.done)-Number(b.done) || (a.due||"9999").localeCompare(b.due||"9999") || ({high:0,normal:1,low:2}[a.priority]-({high:0,normal:1,low:2}[b.priority])));
+    shown.forEach(task=>{
+      const row=document.createElement("article"); row.className=`task-item${task.done?" completed":""}`;
+      const check=document.createElement("input"); check.type="checkbox"; check.className="task-check"; check.checked=task.done; check.setAttribute("aria-label",`Complete ${task.title}`);
+      check.addEventListener("change",()=>{task.done=check.checked;save();render();});
+      const details=document.createElement("div"); details.className="task-details";
+      const title=document.createElement("div"); title.className="task-name"; title.textContent=task.title;
+      const meta=document.createElement("div"); meta.className="task-meta";
+      const subject=document.createElement("span"); subject.textContent=task.subject; meta.append(subject);
+      const priority=document.createElement("span"); priority.className=`priority ${task.priority}`; priority.textContent=`${task.priority} priority`; meta.append(priority);
+      if(task.due){const due=document.createElement("span");due.className=`due${!task.done&&task.due<todayISO()?" overdue":""}`;due.textContent=`Due ${prettyDate(task.due)}${!task.done&&task.due<todayISO()?" · overdue":""}`;meta.append(due);}
+      details.append(title,meta);
+      const del=document.createElement("button");del.type="button";del.className="delete-task";del.textContent="✕";del.setAttribute("aria-label",`Delete ${task.title}`);
+      del.addEventListener("click",()=>{tasks=tasks.filter(t=>t.id!==task.id);save();render();showToast("Task deleted.");});
+      row.append(check,details,del);list.append(row);
+    });
+  }
+  function renderWeek() {
+    const strip=$("weekStrip"); strip.replaceChildren();
+    const base=new Date(`${todayISO()}T12:00:00`); const mondayOffset=(base.getDay()+6)%7;
+    const monday=new Date(base);monday.setDate(base.getDate()-mondayOffset);
+    for(let i=0;i<7;i++){
+      const d=new Date(monday);d.setDate(monday.getDate()+i);
+      const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      const btn=document.createElement("button");btn.type="button";btn.className=`day-button${iso===selectedDate?" selected":""}${iso===todayISO()?" today":""}`;
+      const day=document.createElement("span");day.textContent=d.toLocaleDateString(undefined,{weekday:"short"});
+      const num=document.createElement("strong");num.textContent=d.getDate();btn.append(day,num);
+      btn.addEventListener("click",()=>{selectedDate=iso;renderWeek();});strip.append(btn);
+    }
+    const selected=new Date(`${selectedDate}T12:00:00`);
+    $("selectedDayLabel").textContent=selectedDate===todayISO()?"Today's plan":selected.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"short"});
+    const due=tasks.filter(t=>t.due===selectedDate);
+    $("dayTaskCount").textContent=`${due.length} ${due.length===1?"task":"tasks"}`;
+    const box=$("dayTasks");box.replaceChildren();
+    if(!due.length){const e=document.createElement("div");e.className="day-empty";e.textContent="No tasks due. A little breathing room.";box.append(e);}
+    due.forEach(t=>{const item=document.createElement("div");item.className="day-task";const dot=document.createElement("span");dot.className="dot";const label=document.createElement("span");label.textContent=`${t.done?"✓ ":""}${t.title}`;item.append(dot,label);box.append(item);});
+  }
+  function renderGoal() {
+    let goal=3;try{goal=Number(localStorage.getItem(GOAL_KEY))||3;}catch(_){}
+    $("dailyGoal").value=String(goal);
+    const doneToday=tasks.filter(t=>t.done && (!t.due || t.due===todayISO())).length;
+    const pct=Math.min(100,Math.round(doneToday/goal*100));
+    $("goalFill").style.width=`${pct}%`;
+    $("goalCaption").textContent=`${doneToday} of ${goal} tasks completed today`;
+  }
+  $("taskForm").addEventListener("submit",e=>{
+    e.preventDefault();const title=$("taskTitle").value.trim();if(!title)return;
+    tasks.unshift({id:makeId(),title,subject:$("taskSubject").value,due:$("taskDue").value,priority:$("taskPriority").value,done:false,createdAt:Date.now()});
+    save();$("taskForm").reset();render();$("taskTitle").focus();showToast("Task added to your list.");
+  });
+  document.querySelectorAll(".filter-tab").forEach(btn=>btn.addEventListener("click",()=>{
+    filter=btn.dataset.filter;document.querySelectorAll(".filter-tab").forEach(b=>b.classList.toggle("active",b===btn));renderTasks();
+  }));
+  $("taskSearch").addEventListener("input",renderTasks);
+  $("dailyGoal").addEventListener("change",e=>{localStorage.setItem(GOAL_KEY,e.target.value);renderGoal();});
+  $("exportButton").addEventListener("click",()=>{
+    const backup={app:"StudySprint",version:2,exportedAt:new Date().toISOString(),tasks};
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`studysprint-backup-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);showToast("Backup downloaded.");
+  });
+  $("importInput").addEventListener("change",async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    try{
+      const data=JSON.parse(await file.text());const incoming=Array.isArray(data)?data:data.tasks;
+      if(!Array.isArray(incoming)||incoming.length>2000)throw new Error("Invalid backup");
+      const clean=incoming.map(t=>{
+        if(!t||typeof t.title!=="string"||!t.title.trim())throw new Error("Invalid task");
+        return {id:makeId(),title:t.title.trim().slice(0,100),subject:String(t.subject||"General").slice(0,40),due:/^\d{4}-\d{2}-\d{2}$/.test(t.due||"")?t.due:"",priority:["low","normal","high"].includes(t.priority)?t.priority:"normal",done:Boolean(t.done),createdAt:Number(t.createdAt)||Date.now()};
+      });
+      if(!confirm(`Import ${clean.length} tasks? This replaces the tasks currently in this browser.`))return;
+      tasks=clean;save();render();showToast("Backup imported.");
+    }catch(_){alert("That file doesn't look like a valid StudySprint backup.");}
+    finally{e.target.value="";}
+  });
+  $("clearButton").addEventListener("click",()=>{
+    if(!tasks.length){showToast("There are no tasks to clear.");return;}
+    if(!confirm("Delete all tasks saved in this browser? Export a backup first if you want to keep them."))return;
+    tasks=[];save();render();showToast("All tasks cleared.");
+  });
+  function setTheme(theme){document.body.classList.toggle("dark",theme==="dark");$("themeButton").textContent=theme==="dark"?"☀":"☾";$("themeButton").setAttribute("aria-label",theme==="dark"?"Switch to light theme":"Switch to dark theme");}
+  let theme="light";try{theme=localStorage.getItem(THEME_KEY)||"light";}catch(_){}
+  setTheme(theme);
+  $("themeButton").addEventListener("click",()=>{theme=document.body.classList.contains("dark")?"light":"dark";setTheme(theme);try{localStorage.setItem(THEME_KEY,theme);}catch(_){}});
+  render();
+  if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+})();
